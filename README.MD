@@ -7,6 +7,27 @@ In addition `RLog` makes it easy to log experiment stats in a RL algorithm and
 it can write this structured information to `tensorboard` event files and
 `pickles`. Additional handlers can be easily added.
 
+## Installation
+
+RLog requires Python 3.11 or newer. Install directly from this repository:
+
+```sh
+python -m pip install git+https://github.com/floringogianu/rlog
+```
+
+If you want to use the optional TensorBoard handler, install the
+`tensorboard` extra, which also installs PyTorch:
+
+```sh
+python -m pip install "rlog[tensorboard] @ git+https://github.com/floringogianu/rlog"
+```
+
+Verify your installation:
+
+```sh
+python -c "import rlog; print(rlog.__version__)"
+```
+
 ## Demo
 
 With `RLog` you can start logging right away, no need to fiddle with settings.
