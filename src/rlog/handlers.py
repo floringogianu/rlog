@@ -2,6 +2,7 @@
 
 import logging
 import pickle
+import random
 import time
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,21 @@ __all__ = ["PickleHandler", "TensorboardHandler"]
 class PickleHandler(logging.Handler):
     """A Handler that appends `logging.LogRecord`s to pickle streams.
 
-    One file per logger.
+    One file per logger. If set, max_samples bounds each list-valued metric
+    in a frame, leaving the original record available to other handlers.
     """
 
-    def __init__(self, log_dir, timestamp=None):
+    def __init__(self, log_dir, timestamp=None, *, max_samples: int | None = None):
+        if max_samples is not None and (
+            isinstance(max_samples, bool)
+            or not isinstance(max_samples, int)
+            or max_samples < 1
+        ):
+            raise ValueError("max_samples must be a positive integer or None")
         logging.Handler.__init__(self)
+        self.max_samples = max_samples
+        # Sampling log data must not advance the training code's random state.
+        self._rng = random.Random()
         self.log_dir = Path(log_dir)
         self.timestamp = int(timestamp) if timestamp is not None else int(time.time())
         self._files = {}
@@ -56,11 +67,20 @@ class PickleHandler(logging.Handler):
             )
             raise err
 
-        return {
-            "kind": "metrics",
-            "time": record.created,
-            **{k: v for k, v in record.metrics.items() if k != "extra"},
-        }
+        metrics = {k: v for k, v in record.metrics.items() if k != "extra"}
+        if self.max_samples is not None:
+            # Share indices within each frame so parallel histories stay aligned.
+            samples = {}
+            for name, value in metrics.items():
+                if not isinstance(value, list) or len(value) <= self.max_samples:
+                    continue
+                size = len(value)
+                if size not in samples:
+                    indices = self._rng.sample(range(size), self.max_samples)
+                    samples[size] = sorted(indices)
+                metrics[name] = [value[i] for i in samples[size]]
+
+        return {"kind": "metrics", "time": record.created, **metrics}
 
     def _stream(self, logger_name):
         stream = self._files.get(logger_name)

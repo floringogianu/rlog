@@ -33,6 +33,16 @@ rlog.init("dqn", path="./sota_results/", tensorboard=True)
 rlog.info("Logging application level stuff.")
 ```
 
+To keep large `ValueMetric` lists from filling the pickle file, pass
+`pkl_max_samples=1000` to `rlog.init()`. For each record, the pickle handler
+samples up to 1,000 entries per list uniformly without replacement. It keeps
+the original order and uses the same positions for lists of equal length in
+the same record. Use this for distributions such as histograms. The sampled
+lists no longer represent consecutive steps.
+
+By default every value is saved. Sampling leaves scalars, text, the in-memory
+summary, and TensorBoard output unchanged.
+
 We can also create a new logger that will inherit the settings of the root one.
 
 ```python

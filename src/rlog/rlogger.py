@@ -135,6 +135,7 @@ def _build_config(
     datefmt: str = "%H:%M:%S",
     pkl_timestamp_fmt: str | None = None,
     prefix: str | None = None,
+    pkl_max_samples: int | None = None,
 ):
     ts = "{relative}" if relative_time else "{asctime}"
     fmt = (prefix or "") + ts + " [{levelname[0]}] {name}: {message}"
@@ -187,6 +188,7 @@ def _build_config(
                 "()": PickleHandler,
                 "log_dir": path,
                 "timestamp": pkl_timestamp_fmt,
+                "max_samples": pkl_max_samples,
             }
         if tensorboard:
             cfg["handlers"]["tensorboard"] = {
@@ -207,6 +209,7 @@ def init(
     datefmt: str = "%H:%M:%S",
     pkl_timestamp_fmt: str | None = None,
     prefix: str | None = None,
+    pkl_max_samples: int | None = None,
 ):
     global ROOT
     logging.setLoggerClass(RLogger)  # still imperative
@@ -221,6 +224,7 @@ def init(
             datefmt,
             pkl_timestamp_fmt,
             prefix,
+            pkl_max_samples,
         )
     )
     ROOT = logging.getLogger(name)
